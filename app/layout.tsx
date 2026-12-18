@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
+import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'HALLS AI OS - Final Project',
-  description: 'Platform Terintegrasi dengan Bot Aktif, Sistem Autentikasi Multi-Tahap, Dashboard Komprehensif, dan Aplikasi Web Terdistribusi',
+  title: 'Halls AI — Your AI workspace',
+  description: 'Chat with multiple AI models in one thoughtful workspace.',
 }
 
 export default function RootLayout({
