@@ -1,13 +1,13 @@
 {
   "name": "halls-ai-os-final-project",
   "version": "1.0.0",
-  "description": "**Final Project HALLS AI OS** - Platform Terintegrasi dengan Bot Aktif, Sistem Autentikasi Multi-Tahap, Dashboard Komprehensif, dan Aplikasi Web Terdistribusi",
+  "description": "Aplikasi chat Next.js HALLS AI OS yang terhubung ke Google Gemini",
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint ."
   },
   "repository": {
     "type": "git",
@@ -32,6 +32,6 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.3.5",
-    "typescript": "^7.0.2"
+    "typescript": "^5.9.3"
   }
 }

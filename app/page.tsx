@@ -1,11 +1,11 @@
 'use client'
 
-import { FormEvent, KeyboardEvent, useState } from 'react'
+import { FormEvent, KeyboardEvent, useEffect, useState } from 'react'
+import Link from 'next/link'
 
 type Model = {
   id: string
   name: string
-  provider: string
   badge: string
   color: string
   description: string
@@ -14,16 +14,22 @@ type Model = {
 type Message = {
   role: 'user' | 'assistant'
   text: string
+  isError?: boolean
 }
 
 const models: Model[] = [
-  { id: 'halls', name: 'Halls Assistant', provider: 'Halls AI', badge: 'H', color: 'violet', description: 'Everyday help, made simple' },
-  { id: 'gemini', name: 'Gemini 2.5 Pro', provider: 'Google', badge: '✳', color: 'blue', description: 'Research, reasoning & creativity' },
-  { id: 'claude', name: 'Claude Sonnet 4', provider: 'Anthropic', badge: 'A', color: 'orange', description: 'Writing, analysis & coding' },
-  { id: 'gpt', name: 'GPT-4o', provider: 'OpenAI', badge: '◎', color: 'green', description: 'Versatile help for any task' },
-  { id: 'deepseek', name: 'DeepSeek V3', provider: 'DeepSeek', badge: 'D', color: 'cyan', description: 'Deep reasoning & code' },
-  { id: 'llama', name: 'Llama 3.3', provider: 'Meta', badge: '∞', color: 'purple', description: 'Open model for exploration' },
+  { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', badge: '✳', color: 'blue', description: 'Cepat untuk penggunaan sehari-hari' },
+  { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', badge: '✳', color: 'purple', description: 'Penalaran dan tugas kompleks' },
+  { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash', badge: '✳', color: 'cyan', description: 'Respons cepat dan efisien' },
 ]
+
+type ChatSettings = {
+  apiKey: string
+  accessCode: string
+  systemPrompt: string
+}
+
+const settingsStorageKey = 'halls-ai-settings'
 
 const suggestions = [
   { icon: '✦', title: 'Help me write', prompt: 'Help me write a clear, engaging introduction for my project.' },
@@ -32,35 +38,74 @@ const suggestions = [
   { icon: '↗', title: 'Summarize a topic', prompt: 'Explain how generative AI works in simple terms.' },
 ]
 
-function makeReply(prompt: string, model: Model) {
-  const cleanPrompt = prompt.trim()
-  return `I’m Halls AI’s ${model.name} preview. I’ve got your message:\n\n“${cleanPrompt}”\n\nConnect a provider API key to enable live ${model.provider} responses. For now, you can explore the Halls AI interface and switch between models here.`
-}
-
 export default function Home() {
   const [selectedModel, setSelectedModel] = useState(models[0])
   const [modelMenuAnchor, setModelMenuAnchor] = useState<'selector' | 'composer' | null>(null)
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
-  const [activeChat, setActiveChat] = useState('new')
-  const [chats, setChats] = useState<string[]>(['Project brainstorm', 'Weekend meal ideas', 'Understanding TypeScript'])
+  const [settings, setSettings] = useState<ChatSettings>({ apiKey: '', accessCode: '', systemPrompt: '' })
+  const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(() => {
+    try {
+      const savedSettings = localStorage.getItem(settingsStorageKey)
+      if (savedSettings) {
+        const parsed = JSON.parse(savedSettings) as Partial<ChatSettings>
+        setSettings({
+          apiKey: parsed.apiKey ?? '',
+          accessCode: parsed.accessCode ?? '',
+          systemPrompt: parsed.systemPrompt ?? '',
+        })
+      }
+    } catch {
+      localStorage.removeItem(settingsStorageKey)
+    }
+  }, [])
 
   function startNewChat() {
-    setActiveChat('new')
     setMessages([])
     setDraft('')
   }
 
-  function submitMessage(event?: FormEvent) {
+  async function submitMessage(event?: FormEvent) {
     event?.preventDefault()
     const text = draft.trim()
-    if (!text) return
+    if (!text || isLoading) return
 
-    setMessages((current) => [...current, { role: 'user', text }, { role: 'assistant', text: makeReply(text, selectedModel) }])
+    setMessages((current) => [...current, { role: 'user', text }])
     setDraft('')
-    if (activeChat === 'new') {
-      setActiveChat(text)
-      setChats((current) => [text.length > 28 ? `${text.slice(0, 28)}…` : text, ...current])
+    setIsLoading(true)
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: text,
+          model: selectedModel.id,
+          apiKey: settings.apiKey,
+          accessCode: settings.accessCode,
+          systemPrompt: settings.systemPrompt,
+          history: [
+            ...messages.filter((message) => !message.isError).map((message) => ({
+              role: message.role === 'assistant' ? 'model' : 'user',
+              text: message.text,
+            })),
+            { role: 'user', text },
+          ],
+        }),
+      })
+      const result = await response.json() as { text?: string; error?: string }
+      if (!response.ok) throw new Error(result.error || 'Permintaan ke Gemini gagal.')
+      const reply = result.text
+      if (!reply) throw new Error('Gemini tidak mengembalikan jawaban.')
+      setMessages((current) => [...current, { role: 'assistant', text: reply }])
+    } catch (error) {
+      setMessages((current) => [
+        ...current,
+        { role: 'assistant', text: error instanceof Error ? error.message : 'Terjadi kesalahan saat menghubungi Gemini.', isError: true },
+      ])
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -78,10 +123,10 @@ export default function Home() {
   return (
     <main className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="/" aria-label="Halls AI home">
+        <Link className="brand" href="/" aria-label="Halls AI home">
           <span className="brand-mark">h</span>
           <span>halls<span className="brand-light">.ai</span></span>
-        </a>
+        </Link>
 
         <button className="new-chat-button" onClick={startNewChat}>
           <span className="plus-icon">＋</span> New chat <span className="shortcut">⌘ K</span>
@@ -90,43 +135,16 @@ export default function Home() {
         <div className="sidebar-section">
           <p className="section-label">WORKSPACE</p>
           <button className="nav-item active"><span className="nav-icon">◈</span> Chat</button>
-          <button className="nav-item"><span className="nav-icon">▧</span> Library <span className="soon-tag">Soon</span></button>
+          <Link className="nav-item settings-nav" href="/settings"><span className="nav-icon">⚙</span> Settings</Link>
         </div>
 
-        <div className="sidebar-section recent-section">
-          <p className="section-label">RECENT</p>
-          {chats.map((chat, index) => (
-            <button
-              className={`history-item ${activeChat === chat ? 'history-active' : ''}`}
-              key={`${chat}-${index}`}
-              onClick={() => { setActiveChat(chat); setMessages([]) }}
-              title={chat}
-            >
-              <span className="history-dot" />{chat}
-            </button>
-          ))}
-        </div>
-
-        <div className="sidebar-bottom">
-          <div className="upgrade-card">
-            <div className="upgrade-icon">✧</div>
-            <div><strong>Make more with Halls</strong><span>Explore your AI workspace</span></div>
-            <span className="upgrade-arrow">↗</span>
-          </div>
-          <button className="profile-button">
-            <span className="avatar">H</span>
-            <span className="profile-copy"><strong>Halls User</strong><small>Free plan</small></span>
-            <span className="more-icon">···</span>
-          </button>
-        </div>
       </aside>
 
       <section className="main-panel">
         <header className="topbar">
           <div className="breadcrumbs"><span>Workspace</span><span className="crumb-slash">/</span><strong>Chat</strong></div>
           <div className="topbar-actions">
-            <span className="status-pill"><span /> All systems normal</span>
-            <button className="help-button" aria-label="Help">?</button>
+            <Link className="settings-link" href="/settings">Settings</Link>
           </div>
         </header>
 
@@ -134,8 +152,8 @@ export default function Home() {
           {messages.length === 0 ? (
             <div className="welcome-content">
               <div className="welcome-kicker"><span className="sparkle">✳</span> YOUR AI WORKSPACE</div>
-              <h1>One space.<br /><span>Every perspective.</span></h1>
-              <p className="welcome-subtitle">A little help goes a long way. Pick a model and let&apos;s make something great.</p>
+              <h1>Satu ruang.<br /><span>Terhubung ke Gemini.</span></h1>
+              <p className="welcome-subtitle">Pilih model Gemini dan mulai percakapan baru.</p>
 
               <div className="model-selector-wrap">
                 <button className="model-selector" onClick={() => setModelMenuAnchor((anchor) => anchor === 'selector' ? null : 'selector')} aria-expanded={modelMenuAnchor === 'selector'}>
@@ -145,7 +163,7 @@ export default function Home() {
                 </button>
                 {modelMenuAnchor === 'selector' && (
                   <div className="model-menu">
-                    <div className="menu-heading">CHOOSE A MODEL <span>6 available</span></div>
+                    <div className="menu-heading">PILIH MODEL <span>3 tersedia</span></div>
                     {models.map((model) => (
                       <button
                         key={model.id}
@@ -153,11 +171,11 @@ export default function Home() {
                         onClick={() => { setSelectedModel(model); setModelMenuAnchor(null) }}
                       >
                         <span className={`model-mark ${model.color}`}>{model.badge}</span>
-                        <span className="option-copy"><strong>{model.name}</strong><small>{model.provider} · {model.description}</small></span>
+                        <span className="option-copy"><strong>{model.name}</strong><small>Google · {model.description}</small></span>
                         {selectedModel.id === model.id && <span className="checkmark">✓</span>}
                       </button>
                     ))}
-                    <div className="menu-footnote">Provider connections can be configured in settings.</div>
+                    <div className="menu-footnote">Atur koneksi Gemini di Settings.</div>
                   </div>
                 )}
               </div>
@@ -179,13 +197,13 @@ export default function Home() {
             <div className="conversation">
               <div className="conversation-model">
                 <span className={`model-mark small-mark ${selectedModel.color}`}>{selectedModel.badge}</span>
-                <span>{selectedModel.name}</span><span className="preview-label">PREVIEW</span>
+                <span>{selectedModel.name}</span>
               </div>
               {messages.map((message, index) => (
-                <article className={`message ${message.role}`} key={`${index}-${message.role}`}>
+                <article className={`message ${message.role} ${message.isError ? 'message-error' : ''}`} key={`${index}-${message.role}`}>
                   {message.role === 'assistant' && <span className={`model-mark message-mark ${selectedModel.color}`}>{selectedModel.badge}</span>}
                   <div className="message-content">
-                    {message.role === 'assistant' && <strong className="assistant-name">Halls AI <span>· {selectedModel.name}</span></strong>}
+                    {message.role === 'assistant' && <strong className="assistant-name">Gemini <span>· {selectedModel.name}</span></strong>}
                     <p>{message.text}</p>
                   </div>
                 </article>
@@ -205,33 +223,30 @@ export default function Home() {
               />
               <div className="composer-toolbar">
                 <div className="composer-tools">
-                  <button type="button" className="tool-button" title="Attach file">＋</button>
-                  <span className="tool-divider" />
                   <button type="button" className="model-chip" onClick={() => setModelMenuAnchor((anchor) => anchor === 'composer' ? null : 'composer')}>
                     <span className={`tiny-model-dot ${selectedModel.color}`} />{selectedModel.name}<span className="tiny-chevron">⌄</span>
                   </button>
                   {modelMenuAnchor === 'composer' && (
                     <div className="model-menu composer-menu">
-                      <div className="menu-heading">CHOOSE A MODEL <span>6 available</span></div>
+                      <div className="menu-heading">PILIH MODEL <span>3 tersedia</span></div>
                       {models.map((model) => (
                         <button key={model.id} className={`model-option ${selectedModel.id === model.id ? 'model-option-selected' : ''}`} onClick={() => { setSelectedModel(model); setModelMenuAnchor(null) }} type="button">
                           <span className={`model-mark ${model.color}`}>{model.badge}</span>
-                          <span className="option-copy"><strong>{model.name}</strong><small>{model.provider} · {model.description}</small></span>
+                          <span className="option-copy"><strong>{model.name}</strong><small>Google · {model.description}</small></span>
                           {selectedModel.id === model.id && <span className="checkmark">✓</span>}
                         </button>
                       ))}
-                      <div className="menu-footnote">Provider connections can be configured in settings.</div>
+                      <div className="menu-footnote">Atur koneksi Gemini di Settings.</div>
                     </div>
                   )}
-                  <button type="button" className="tool-button" title="Voice input">⌁</button>
                 </div>
                 <div className="send-area">
                   <span className="enter-hint">↵ to send</span>
-                  <button type="submit" className="send-button" disabled={!draft.trim()} aria-label="Send message">↑</button>
+                  <button type="submit" className="send-button" disabled={!draft.trim() || isLoading} aria-label="Send message">{isLoading ? '…' : '↑'}</button>
                 </div>
               </div>
             </form>
-            <p className="disclaimer">Halls AI can make mistakes. Check important information. <span>·</span> Enter to send, Shift + Enter for a new line</p>
+            <p className="disclaimer">{isLoading ? 'Gemini sedang menyiapkan jawaban…' : 'Gemini dapat membuat kesalahan. Periksa informasi penting.'} <span>·</span> Enter untuk kirim, Shift + Enter untuk baris baru</p>
           </div>
         </div>
       </section>

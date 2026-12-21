@@ -1,94 +1,34 @@
-# Deployment Guide
+# Deploy HALLS AI OS ke Vercel
 
-## Vercel Speed Insights Setup
+## Deploy sekali klik
 
-This project has been configured with **Vercel Speed Insights** to track real user performance metrics.
+1. Buka [Vercel New Project](https://vercel.com/new) dan import repository ini.
+2. Pastikan Framework Preset terdeteksi sebagai **Next.js**. Build command default `npm run build` sudah sesuai.
+3. Sebelum deploy, tambahkan environment variable `GOOGLE_GENERATIVE_AI_API_KEY` pada Project Settings → Environment Variables. Tambahkan `ACCESS_CODE` bila aplikasi perlu dilindungi kode akses.
+4. Klik **Deploy**. Setiap push berikutnya ke branch produksi akan memicu deployment baru.
 
-### What Was Added
-
-1. **Dependencies**: 
-   - `@vercel/speed-insights` - Official Vercel Speed Insights package
-   - `next` - Next.js framework for modern React applications
-   - `react` & `react-dom` - React library
-
-2. **Project Structure**:
-   - `app/layout.tsx` - Root layout with SpeedInsights component
-   - `app/page.tsx` - Home page
-   - `app/chals-ai/page.tsx` - Route for existing CHALS AI content
-   - `public/` - Static assets including original HTML files
-
-3. **Configuration Files**:
-   - `package.json` - Updated with Next.js scripts
-   - `next.config.js` - Next.js configuration for static export
-   - `tsconfig.json` - TypeScript configuration
-   - `vercel.json` - Vercel deployment settings
-
-### How It Works
-
-The SpeedInsights component in `app/layout.tsx` automatically tracks:
-- First Contentful Paint (FCP)
-- Largest Contentful Paint (LCP)
-- First Input Delay (FID)
-- Cumulative Layout Shift (CLS)
-- Time to First Byte (TTFB)
-
-### Deployment to Vercel
-
-1. **Install Vercel CLI** (if not already installed):
-   ```bash
-   npm i -g vercel
-   ```
-
-2. **Deploy**:
-   ```bash
-   vercel
-   ```
-
-3. **For Production**:
-   ```bash
-   vercel --prod
-   ```
-
-4. **Or connect your GitHub repository**:
-   - Go to https://vercel.com/new
-   - Import your GitHub repository
-   - Vercel will automatically detect Next.js and configure the build
-
-### Viewing Speed Insights
-
-After deployment and user visits:
-1. Go to your Vercel dashboard
-2. Select your project
-3. Navigate to the "Speed Insights" tab
-4. View real-time performance metrics from actual users
-
-### Local Development
+Alternatif melalui Vercel CLI:
 
 ```bash
-# Install dependencies
 npm install
-
-# Run development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm start
+npx vercel
+npx vercel --prod
 ```
 
-### Features
+## Konfigurasi Gemini
 
-- ✅ **Automatic Performance Tracking**: No additional configuration needed
-- ✅ **Real User Monitoring**: Tracks actual user experiences
-- ✅ **Zero Performance Impact**: Async loading doesn't affect page speed
-- ✅ **Framework Integration**: Native Next.js support
-- ✅ **Static Export**: Can be deployed as static files
+Di Google AI Studio, buat API key lalu simpan sebagai `GOOGLE_GENERATIVE_AI_API_KEY` di Vercel. Server juga menerima `GEMINI_API_KEY` sebagai fallback. API key dapat diisi melalui Settings pada browser; pengaturan itu disimpan dalam localStorage browser tersebut dan dikirim ke API route melalui body POST, bukan URL. Jangan masukkan key ke source code atau commit file env.
 
-### Notes
+Model yang tersedia: `gemini-2.0-flash` (default), `gemini-1.5-pro`, dan `gemini-1.5-flash`. Setelah deployment, buka `/settings` dan gunakan **Test Connection** untuk memeriksa koneksi Gemini.
 
-- Speed Insights data will only appear after the site receives traffic
-- The tracking script is automatically injected at `/_vercel/speed-insights/*`
-- No API keys or additional setup required when deployed on Vercel
-- Works with both SSR and static export modes
+Jika `ACCESS_CODE` diatur sebagai environment variable server, pengguna harus memasukkan kode yang sama di Settings. Simpan environment variables pada Production, Preview, dan Development sesuai kebutuhan; setelah mengubahnya, redeploy agar berlaku.
+
+## Pengembangan lokal
+
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+Buka `http://localhost:3000`. Jalankan `npm run lint` dan `npm run build` untuk pemeriksaan lokal.

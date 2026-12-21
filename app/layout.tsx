@@ -3,8 +3,8 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Halls AI — Your AI workspace',
-  description: 'Chat with multiple AI models in one thoughtful workspace.',
+  title: 'HALLS AI OS — Gemini Chat',
+  description: 'Aplikasi chat HALLS AI OS yang terhubung ke Google Gemini.',
 }
 
 export default function RootLayout({
@@ -13,7 +13,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang="id">
       <body>
         {children}
         <SpeedInsights />
