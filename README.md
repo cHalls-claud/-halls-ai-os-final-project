@@ -15,6 +15,12 @@ public/                Aset statis dan file situs
 
 Ini bukan kumpulan dashboard, bot, atau beberapa aplikasi web terpisah.
 
+## FreeLLMAPI (opsi integrasi)
+
+Titik integrasi server yang paling sesuai adalah `app/api/chat/route.ts`: route ini menerima pesan dari UI dan dapat meneruskannya ke backend AI tanpa mengekspos key ke browser. Klien backend sebaiknya ditempatkan di `lib/` (misalnya `lib/freellmapi.ts`), mengikuti pola `lib/gemini.ts`. UI chat berada di `app/page.tsx`; pengaturan yang ditampilkan pengguna berada di `app/settings/page.tsx`.
+
+Contoh variabel untuk FreeLLMAPI tersedia di `.env.example`. Salin ke `.env.local` dan isi `FREELLMAPI_API_KEY` secara lokal. `FREELLMAPI_BASE_URL` mengarah ke server lokal; klien server nantinya menambahkan path `/v1/chat/completions`. Kedua variabel ini belum digunakan oleh implementasi saat ini, yang masih mengirim permintaan ke Gemini. Jangan gunakan awalan `NEXT_PUBLIC_` untuk variabel rahasia.
+
 ## Menjalankan secara lokal
 
 Prasyarat: Node.js 20.9+ dan npm.
