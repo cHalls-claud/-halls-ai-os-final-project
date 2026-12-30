@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     )
   }
 
-  const model = body.model || 'gemini-2.0-flash'
+  const model = body.model || 'gemini-2.5-flash'
   if (!GEMINI_MODELS.includes(model as GeminiModel)) {
     return NextResponse.json({ error: 'Model Gemini tidak didukung.' }, { status: 400 })
   }

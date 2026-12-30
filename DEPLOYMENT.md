@@ -19,7 +19,7 @@ npx vercel --prod
 
 Di Google AI Studio, buat API key lalu simpan sebagai `GOOGLE_GENERATIVE_AI_API_KEY` di Vercel. Server juga menerima `GEMINI_API_KEY` sebagai fallback. API key dapat diisi melalui Settings pada browser; pengaturan itu disimpan dalam localStorage browser tersebut dan dikirim ke API route melalui body POST, bukan URL. Jangan masukkan key ke source code atau commit file env.
 
-Model yang tersedia: `gemini-2.0-flash` (default), `gemini-1.5-pro`, dan `gemini-1.5-flash`. Setelah deployment, buka `/settings` dan gunakan **Test Connection** untuk memeriksa koneksi Gemini.
+Model yang tersedia: `gemini-2.5-flash` (default), `gemini-2.5-pro`, dan `gemini-2.0-flash`. Setelah deployment, buka `/settings` dan gunakan **Test Connection** untuk memeriksa koneksi Gemini.
 
 Jika `ACCESS_CODE` diatur sebagai environment variable server, pengguna harus memasukkan kode yang sama di Settings. Simpan environment variables pada Production, Preview, dan Development sesuai kebutuhan; setelah mengubahnya, redeploy agar berlaku.
 

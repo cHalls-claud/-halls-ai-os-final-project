@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, KeyboardEvent, useEffect, useState } from 'react'
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 
 type Model = {
@@ -18,9 +18,9 @@ type Message = {
 }
 
 const models: Model[] = [
-  { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', badge: '✳', color: 'blue', description: 'Cepat untuk penggunaan sehari-hari' },
-  { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', badge: '✳', color: 'purple', description: 'Penalaran dan tugas kompleks' },
-  { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash', badge: '✳', color: 'cyan', description: 'Respons cepat dan efisien' },
+  { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', badge: '✳', color: 'blue', description: 'Cepat untuk penggunaan sehari-hari' },
+  { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', badge: '✳', color: 'purple', description: 'Penalaran dan tugas kompleks' },
+  { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', badge: '✳', color: 'cyan', description: 'Respons cepat dan hemat biaya' },
 ]
 
 type ChatSettings = {
@@ -45,6 +45,8 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([])
   const [settings, setSettings] = useState<ChatSettings>({ apiKey: '', accessCode: '', systemPrompt: '' })
   const [isLoading, setIsLoading] = useState(false)
+  const composerRef = useRef<HTMLTextAreaElement>(null)
+  const conversationEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     try {
@@ -61,6 +63,25 @@ export default function Home() {
       localStorage.removeItem(settingsStorageKey)
     }
   }, [])
+
+  useEffect(() => {
+    function handleGlobalKeyDown(event: globalThis.KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setMessages([])
+        setDraft('')
+        composerRef.current?.focus()
+      }
+      if (event.key === 'Escape') setModelMenuAnchor(null)
+    }
+
+    window.addEventListener('keydown', handleGlobalKeyDown)
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown)
+  }, [])
+
+  useEffect(() => {
+    conversationEndRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages, isLoading])
 
   function startNewChat() {
     setMessages([])
@@ -118,6 +139,7 @@ export default function Home() {
 
   function chooseSuggestion(prompt: string) {
     setDraft(prompt)
+    composerRef.current?.focus()
   }
 
   return (
@@ -208,12 +230,14 @@ export default function Home() {
                   </div>
                 </article>
               ))}
+              <div ref={conversationEndRef} />
             </div>
           )}
 
           <div className="composer-wrap">
             <form className="composer" onSubmit={submitMessage}>
               <textarea
+                ref={composerRef}
                 aria-label="Message Halls AI"
                 placeholder="Ask anything, or start with an idea..."
                 value={draft}

@@ -53,7 +53,7 @@ export default function SettingsPage() {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...settings, action: 'test', model: 'gemini-2.0-flash' }),
+        body: JSON.stringify({ ...settings, action: 'test', model: 'gemini-2.5-flash' }),
       })
       const result = await response.json() as { text?: string; error?: string }
       if (!response.ok) throw new Error(result.error || 'Test koneksi gagal.')
